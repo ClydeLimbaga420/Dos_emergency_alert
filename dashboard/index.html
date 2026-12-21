@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOS EMERGENCY - Command Center</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="loginForm">
+    <h1>DOS EMERGENCY</h1><p>Command Center &middot; Poblacion Dos, Malabuyoc</p>
+    <input id="username" placeholder="Username" autocomplete="username" autocapitalize="none" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>🚨 DOS EMERGENCY &middot; Command Center</h1>
+    <span><span class="dot" id="wsDot"></span><span id="wsText">connecting</span></span>
+    <span>Pending <span class="badge zero" id="pendingBadge">0</span></span>
+    <span id="clock"></span>
+    <button id="soundBtn" title="Alarm sound">🔔 Alarm on</button>
+    <button id="adminBtn" hidden>Admin</button>
+    <a href="tv.html" target="_blank"><button>TV board</button></a>
+    <span id="who" class="muted"></span>
+    <button id="logoutBtn">Sign out</button>
+  </header>
+  <div class="postbar" id="posts"></div>
+  <main>
+    <aside class="list">
+      <div class="filters">
+        <div class="tabs" id="tabs">
+          <button data-s="active" class="on">Active</button><button data-s="pending">Pending</button>
+          <button data-s="responding">Responding</button><button data-s="resolved">Resolved</button><button data-s="all">All</button>
+        </div>
+        <input id="q" type="search" placeholder="Search description, reference, outpost, place">
+        <div class="row2">
+          <select id="cat"><option value="">All categories</option></select>
+          <select id="postSel"><option value="">All outposts</option></select>
+        </div>
+        <div class="row2"><input id="dfrom" type="date" title="From"><input id="dto" type="date" title="To"></div>
+      </div>
+      <div id="incidentList"></div>
+    </aside>
+    <section class="detail" id="detail"><div class="empty">Select an incident from the list.</div></section>
+  </main>
+</div>
+
+<div class="overlay" id="callOverlay" hidden>
+  <div class="callbox">
+    <h2 id="callTitle">Call</h2>
+    <div class="videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video></div>
+    <div id="callStatus" class="muted">Connecting...</div>
+    <div class="actions">
+      <button id="muteBtn">🎤 Mute</button><button id="camBtn">📷 Camera off</button><button id="hangBtn" class="danger">Hang up</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="incoming" hidden>
+  <div class="modal" style="text-align:center">
+    <h2 id="incomingTitle">Incoming call</h2><p id="incomingSub" class="muted"></p>
+    <div class="actions" style="justify-content:center"><button id="acceptBtn" class="ok">Accept</button><button id="declineBtn" class="danger">Decline</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="adminModal" hidden>
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Administration</h2><button id="adminClose">Close</button></div>
+    <div class="tabs" style="margin:.6em 0" id="adminTabs">
+      <button data-t="outposts" class="on">Outposts</button><button data-t="users">Users</button><button data-t="audit">Audit log</button>
+    </div>
+    <div id="adminBody"></div>
+  </div>
+</div>
+
+<div class="overlay lightbox" id="lightbox" hidden><img id="lightImg" alt=""></div>
+<div id="toasts"></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="../shared/dos.js?v=2"></script>
+<script src="app.js?v=4"></script>
+</body>
+</html>
