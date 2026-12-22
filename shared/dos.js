@@ -6,13 +6,50 @@
   const USER_KEY = 'dos_user';
 
   DOS.CATEGORIES = {
-    accident: { label: 'Accident', icon: '🚗', color: '#f59e0b' },
-    fire: { label: 'Fire', icon: '🔥', color: '#ef4444' },
-    medical: { label: 'Medical', icon: '🚑', color: '#3b82f6' },
-    crime: { label: 'Crime', icon: '🚨', color: '#a855f7' },
-    other: { label: 'Other', icon: '❗', color: '#64748b' },
+    accident: { label: 'Accident', icon: 'car', color: '#f59e0b' },
+    fire: { label: 'Fire', icon: 'flame', color: '#ef4444' },
+    medical: { label: 'Medical', icon: 'medical', color: '#3b82f6' },
+    crime: { label: 'Crime', icon: 'shield-alert', color: '#a855f7' },
+    other: { label: 'Other', icon: 'alert-circle', color: '#64748b' },
   };
   DOS.STATUS_LABEL = { pending: 'Pending', responding: 'Responding', resolved: 'Resolved' };
+
+  /* ---------------- inline SVG icon set ---------------- */
+  const ICONS = {
+    'car': '<path d="M3 13l2-5h9l3 4h4v4h-2"/><path d="M9 16h6"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/><path d="M9 8v5"/>',
+    'flame': '<path d="M12 22c4 0 7-2.7 7-6.5 0-2.6-1.6-4.7-3.2-6.3C14.3 7.7 13 5.7 13 3c-2.7 1.6-4 4.1-4 6.5 0 1.1.3 2 .7 2.8C8.4 12 7 10.7 7 8.5 5.7 10 5 12 5 15.5 5 19.3 8 22 12 22z"/>',
+    'medical': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    'shield-alert': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 15h.01"/>',
+    'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    'alert-circle': '<circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    'alert-triangle': '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    'siren': '<path d="M7 18v-5a5 5 0 0 1 10 0v5"/><path d="M5 18h14"/><path d="M5 21h14"/><path d="M12 3v1"/><path d="M4.6 6.6l.8.8"/><path d="M19.4 6.6l-.8.8"/>',
+    'phone': '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    'camera': '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3"/>',
+    'mic': '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/><path d="M8 22h8"/>',
+    'mic-off': '<path d="M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M9 9v2a3 3 0 0 0 5.12 2.12"/><path d="M17 16.95A7 7 0 0 1 5 12v-1"/><path d="M12 19v3"/><path d="M8 22h8"/><path d="M2 2l20 20"/>',
+    'bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    'bell-off': '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.9 17.9 0 0 1 18 8a6 6 0 0 0-9.33-5"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M2 2l20 20"/>',
+    'check': '<path d="m5 12 5 5L20 7"/>',
+    'check-circle': '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    'map-pin': '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    'play': '<path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>',
+    'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    'arrow-left': '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+    'hourglass': '<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+  };
+  DOS.icon = (name, cls) =>
+    `<svg class="icon${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS['alert-circle']}</svg>`;
+  DOS.setButton = (el, name, label) => {
+    if (el) el.innerHTML = DOS.icon(name) + ' <span>' + DOS.esc(label) + '</span>';
+  };
+  DOS.hydrateIcons = (root) => {
+    (root || document).querySelectorAll('[data-icon]').forEach((el) => {
+      if (el.dataset.iconDone) return;
+      el.innerHTML = DOS.icon(el.getAttribute('data-icon'));
+      el.dataset.iconDone = '1';
+    });
+  };
 
   DOS.esc = (s) =>
     String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -510,4 +547,5 @@
     }
   }
   DOS.CallManager = CallManager;
+  DOS.hydrateIcons();
 })();

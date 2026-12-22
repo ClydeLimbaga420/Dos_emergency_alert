@@ -17,6 +17,7 @@ input,select,textarea{background:#0b1220;border:1px solid var(--line);border-rad
 header{display:flex;align-items:center;gap:.8em;padding:.6em 1em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{font-size:1.15em;margin:0;flex:1;min-width:10em}
 .dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#64748b;margin-right:.4em}
+.icon{width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex:none}
 .dot.on{background:var(--green)}.dot.off{background:var(--red)}
 .badge{background:var(--red);color:#fff;border-radius:999px;padding:.1em .6em;font-weight:700}
 .badge.zero{background:var(--panel2);color:var(--muted)}

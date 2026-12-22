@@ -92,14 +92,14 @@
   /* ---------- sending alerts ---------- */
   function buildButtons() {
     $('sosGrid').innerHTML = Object.entries(CATEGORIES).map(([k, v], idx, arr) =>
-      `<button class="sos ${idx === arr.length - 1 ? 'wide' : ''}" data-cat="${k}" style="--c:${v.color}"><span>${v.icon}</span>${v.label}</button>`).join('');
+      `<button class="sos ${idx === arr.length - 1 ? 'wide' : ''}" data-cat="${k}" style="--c:${v.color}"><span>${DOS.icon(v.icon)}</span>${v.label}</button>`).join('');
   }
   $('sosGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) beginCountdown(b.dataset.cat); });
 
   function beginCountdown(category) {
     if (cdTimer) return;
     let n = 3;
-    $('cdTitle').textContent = CATEGORIES[category].icon + ' ' + CATEGORIES[category].label.toUpperCase();
+    $('cdTitle').innerHTML = DOS.icon(CATEGORIES[category].icon) + ' ' + esc(CATEGORIES[category].label.toUpperCase());
     $('cdNum').textContent = n; $('countdown').hidden = false; buzz(100);
     cdTimer = setInterval(() => {
       n -= 1; buzz(60);
@@ -131,7 +131,7 @@
   function renderQueue() {
     const n = loadQueue().length;
     $('queueBanner').hidden = !n;
-    if (n) $('queueBanner').textContent = `⚠ ${n} alert(s) waiting for a connection. Retrying automatically. Call the barangay hall by phone if urgent.`;
+    if (n) $('queueBanner').innerHTML = `${DOS.icon('alert-triangle')} <span>${n} alert(s) waiting for a connection. Retrying automatically. Call the barangay hall by phone if urgent.</span>`;
   }
   let flushing = false;
   async function flushQueue() {
@@ -154,7 +154,7 @@
       const r = await api.request('/api/incidents?limit=5');
       $('recent').innerHTML = r.items.map((i) => {
         const c = CATEGORIES[i.category] || CATEGORIES.other;
-        return `<div class="card" data-id="${i.id}" style="border-left:5px solid ${c.color}"><b>${c.icon} ${esc(c.label)}</b>
+        return `<div class="card" data-id="${i.id}" style="border-left:5px solid ${c.color}"><b>${DOS.icon(c.icon)} ${esc(c.label)}</b>
           <span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span><br><span class="muted">${esc(time(i.created_at))} &middot; ${esc(i.reference || '')}</span></div>`;
       }).join('') || '<p class="muted">No alerts yet.</p>';
       r.items.forEach((i) => { if (currentId === i.id) { current = i; renderIncident(); } });
@@ -172,14 +172,14 @@
   function renderIncident() {
     const i = current; if (!i) return;
     const c = CATEGORIES[i.category] || CATEGORIES.other;
-    $('incTitle').textContent = c.icon + ' ' + c.label;
+    $('incTitle').innerHTML = DOS.icon(c.icon) + ' ' + esc(c.label);
     $('incRef').textContent = i.reference || '';
-    const msg = {
-      pending: '⏳ Alert sent. Waiting for the command center to respond...',
-      responding: '🚓 Help is being sent' + (i.responder ? ' (' + i.responder.full_name + ')' : '') + '.',
-      resolved: '✅ Resolved' + (i.resolution_note ? ': ' + i.resolution_note : '.'),
+    const statusHtml = {
+      pending: `${DOS.icon('hourglass')} Alert sent. Waiting for the command center to respond...`,
+      responding: `${DOS.icon('shield')} Help is being sent` + (i.responder ? ' (' + esc(i.responder.full_name) + ')' : '') + '.',
+      resolved: `${DOS.icon('check-circle')} Resolved` + (i.resolution_note ? ': ' + esc(i.resolution_note) : '.'),
     }[i.status];
-    $('incStatus').innerHTML = `<span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span><br>${esc(msg)}`;
+    $('incStatus').innerHTML = `<span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span><br>${statusHtml}`;
     $('photoBtn').disabled = $('noteBtn').disabled = i.status === 'resolved';
     $('callBtn').disabled = false;
     $('photos').innerHTML = '';
@@ -245,7 +245,7 @@
   function onCallState(state, info) {
     $('callOverlay').hidden = !['calling', 'connecting', 'active'].includes(state);
     $('incoming').hidden = state !== 'ringing';
-    if (state === 'ringing') { DOS.ringtone.start(); buzz([500, 300, 500, 300, 500]); $('incomingTitle').textContent = '📞 ' + (info.label || 'Command center'); } else DOS.ringtone.stop();
+    if (state === 'ringing') { DOS.ringtone.start(); buzz([500, 300, 500, 300, 500]); $('incomingTitle').innerHTML = DOS.icon('phone') + ' ' + esc(info.label || 'Command center'); } else DOS.ringtone.stop();
     $('callTitle').textContent = info.label || 'Command center';
     $('callStatus').textContent = { calling: 'Calling the command center...', connecting: 'Connecting...', active: 'Connected' }[state] || '';
     clearInterval(callTimer);
@@ -257,8 +257,8 @@
   $('acceptBtn').onclick = () => calls.accept();
   $('declineBtn').onclick = () => calls.reject();
   $('hangBtn').onclick = () => calls.hangup();
-  $('muteBtn').onclick = () => { $('muteBtn').textContent = calls.toggleMute() ? '🔇 Unmute' : '🎤 Mute'; };
-  $('camBtn').onclick = () => { $('camBtn').textContent = calls.toggleCamera() ? '📷 Camera on' : '📷 Camera off'; };
+  $('muteBtn').onclick = () => { const muted = calls.toggleMute(); DOS.setButton($('muteBtn'), muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute'); };
+  $('camBtn').onclick = () => { const toggled = calls.toggleCamera(); DOS.setButton($('camBtn'), 'camera', toggled ? 'Camera on' : 'Camera off'); };
 
   /* ---------- boot ---------- */
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

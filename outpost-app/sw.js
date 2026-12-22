@@ -1,5 +1,5 @@
 /* Caches the app shell so the outpost app opens even when the server is briefly unreachable. */
-const CACHE = 'dos-outpost-v2';
+const CACHE = 'dos-outpost-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest', 'icon-192.png', '../shared/dos.js'];
 
 self.addEventListener('install', (e) => {

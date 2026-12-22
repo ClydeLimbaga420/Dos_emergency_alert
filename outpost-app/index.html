@@ -11,7 +11,7 @@
 </head>
 <body>
 <div class="screen" id="login" hidden>
-  <h1 style="text-align:center;margin-top:12vh">🚨 DOS EMERGENCY</h1>
+  <h1 style="text-align:center;margin-top:12vh"><span data-icon="siren"></span> DOS EMERGENCY</h1>
   <p class="muted" style="text-align:center">Outpost sign-in</p>
   <form id="loginForm" style="display:grid;gap:.7em">
     <input id="username" placeholder="Username" autocapitalize="none" autocomplete="username" required>
@@ -34,14 +34,14 @@
 </div>
 
 <div class="screen" id="incident" hidden>
-  <div class="top"><button id="backBtn">← Back</button><span class="muted" id="incRef"></span></div>
+  <div class="top"><button id="backBtn"><span data-icon="arrow-left"></span> Back</button><span class="muted" id="incRef"></span></div>
   <h1 id="incTitle"></h1>
   <div class="status" id="incStatus"></div>
-  <div class="row"><button class="primary" id="callBtn">📞 Call command center</button></div>
+  <div class="row"><button class="primary" id="callBtn"><span data-icon="phone"></span> Call command center</button></div>
   <h3>Send more details</h3>
   <textarea id="noteText" rows="3" placeholder="What is happening? How many people? Any danger?"></textarea>
   <div class="row"><button id="noteBtn">Send details</button>
-    <button id="photoBtn">📷 Add photo</button></div>
+    <button id="photoBtn"><span data-icon="camera"></span> Add photo</button></div>
   <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
   <div class="photos" id="photos"></div>
   <h3>Updates</h3><div id="logs"></div>
@@ -57,7 +57,7 @@
     <h2 id="callTitle" style="margin:0">Call</h2>
     <div class="videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video></div>
     <div id="callStatus" class="muted">Connecting...</div>
-    <div class="row"><button id="muteBtn">🎤 Mute</button><button id="camBtn">📷 Camera</button><button id="hangBtn" class="danger">Hang up</button></div>
+    <div class="row"><button id="muteBtn"><span data-icon="mic"></span> Mute</button><button id="camBtn"><span data-icon="camera"></span> Camera</button><button id="hangBtn" class="danger">Hang up</button></div>
   </div>
 </div>
 
@@ -67,7 +67,7 @@
 </div>
 
 <div id="toasts"></div>
-<script src="../shared/dos.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="../shared/dos.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

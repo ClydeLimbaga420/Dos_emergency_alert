@@ -21,10 +21,11 @@
   const baseTitle = document.title;
 
   /* ---------- helpers ---------- */
-  function toast(text, bad) {
+  function toast(text, bad, iconName) {
     const el = document.createElement('div');
     el.className = 'toast' + (bad ? ' bad' : '');
-    el.textContent = text;
+    if (iconName) el.innerHTML = DOS.icon(iconName) + ' <span>' + esc(text) + '</span>';
+    else el.textContent = text;
     $('toasts').appendChild(el);
     setTimeout(() => el.remove(), 5000);
   }
@@ -138,7 +139,7 @@
       if (i.status === 'pending') pendingById.set(i.id, i.category); else pendingById.delete(i.id);
       if (m.type === 'new_incident') {
         alarmStoppedOnCall = false; // a new emergency re-arms the alarm
-        toast(`${cat(i.category).icon} NEW ${cat(i.category).label.toUpperCase()} - ${outpostLabel(i)}`, true);
+        toast(`NEW ${cat(i.category).label.toUpperCase()} - ${outpostLabel(i)}`, true, cat(i.category).icon);
       }
       if (hasSearchFilters()) loadIncidents().catch(() => {});
       else {
@@ -161,14 +162,15 @@
     if (n && alarmEnabled && !inCall && !alarmStoppedOnCall) {
       const type = DOS.alarmCategory(new Set(pendingById.values()));
       DOS.alarm.start(type);
-      $('soundBtn').textContent = '🔔 ' + (DOS.ALARM_LABELS[type] || 'Alarm') + ' alarm';
+      DOS.setButton($('soundBtn'), 'bell', (DOS.ALARM_LABELS[type] || 'Alarm') + ' alarm');
     } else {
       DOS.alarm.stop();
-      let label = '🔔 Alarm on';
-      if (!alarmEnabled) label = '🔕 Alarm muted';
-      else if (inCall && n) label = '🔕 Alarm paused (in call)';
-      else if (alarmStoppedOnCall && n) label = '🔕 Alarm stopped';
-      $('soundBtn').textContent = label;
+      let label = 'Alarm on';
+      let iconName = 'bell';
+      if (!alarmEnabled) { label = 'Alarm muted'; iconName = 'bell-off'; }
+      else if (inCall && n) { label = 'Alarm paused (in call)'; iconName = 'bell-off'; }
+      else if (alarmStoppedOnCall && n) { label = 'Alarm stopped'; iconName = 'bell-off'; }
+      DOS.setButton($('soundBtn'), iconName, label);
     }
   }
   $('soundBtn').onclick = () => {
@@ -181,7 +183,7 @@
   /* ---------- filters ---------- */
   function buildFilters() {
     const sel = $('cat');
-    if (sel.options.length === 1) Object.entries(CATEGORIES).forEach(([k, v]) => sel.add(new Option(v.icon + ' ' + v.label, k)));
+    if (sel.options.length === 1) Object.entries(CATEGORIES).forEach(([k, v]) => sel.add(new Option(v.label, k)));
   }
   $('tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -198,7 +200,7 @@
     $('posts').innerHTML = outposts.filter((o) => o.is_active).map((o) => `
       <div class="post ${String($('postSel').value) === String(o.id) ? 'sel' : ''}">
         <span class="dot ${o.online ? 'on' : ''}"></span>${esc(o.name)}
-        ${o.online && calls ? `<button data-call="${o.id}" title="Call ${esc(o.name)}">📞</button>` : ''}
+        ${o.online && calls ? `<button data-call="${o.id}" title="Call ${esc(o.name)}">${DOS.icon('phone')}</button>` : ''}
       </div>`).join('') || '<span class="muted">No outposts yet. Add them under Admin.</span>';
   }
   $('posts').addEventListener('click', (e) => {
@@ -214,7 +216,7 @@
     $('incidentList').innerHTML = items.map((i) => {
       const c = cat(i.category);
       return `<div class="card ${i.status} ${i.id === selectedId ? 'sel' : ''}" data-id="${i.id}" style="--c:${c.color}">
-        <div class="t"><span>${c.icon} ${esc(c.label)}</span><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
+        <div class="t"><span>${DOS.icon(c.icon)} ${esc(c.label)}</span><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
         <div class="s">${esc(outpostLabel(i))} &middot; ${esc(time(i.created_at))} (${ago(i.created_at)})</div>
         <div class="s">${esc((i.description || '').slice(0, 90))}</div></div>`;
     }).join('') || '<div class="more">No incidents match.</div>';
@@ -238,22 +240,22 @@
 
     let buttons = '';
     if (staff) {
-      if (i.status === 'pending') buttons += '<button class="warn" data-st="responding">▶ Start responding</button>';
-      if (i.status === 'responding') buttons += '<button class="ok" data-st="resolved">✔ Resolve</button><button data-st="pending">↩ Back to pending</button>';
-      if (i.status === 'pending') buttons += '<button class="ok" data-st="resolved">✔ Resolve</button>';
+      if (i.status === 'pending') buttons += `<button class="warn" data-st="responding">${DOS.icon('play')} Start responding</button>`;
+      if (i.status === 'responding') buttons += `<button class="ok" data-st="resolved">${DOS.icon('check')} Resolve</button><button data-st="pending">${DOS.icon('undo')} Back to pending</button>`;
+      if (i.status === 'pending') buttons += `<button class="ok" data-st="resolved">${DOS.icon('check')} Resolve</button>`;
       if (i.status === 'resolved' && user.role === 'admin') buttons += '<button data-st="responding">Reopen</button>';
-      if (canCall) buttons += '<button class="primary" id="callBtn">📞 Call outpost</button>';
+      if (canCall) buttons += `<button class="primary" id="callBtn">${DOS.icon('phone')} Call outpost</button>`;
     }
 
     $('detail').innerHTML = `
-      <div class="d-head"><h2>${c.icon} ${esc(c.label)}</h2><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span>
+      <div class="d-head"><h2>${DOS.icon(c.icon)} ${esc(c.label)}</h2><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span>
         <span class="muted">${esc(i.reference || '')}</span></div>
       <p class="muted">${esc(outpostLabel(i))} &middot; reported by ${esc(i.reported_by ? i.reported_by.full_name : 'unknown')}
         &middot; ${esc(time(i.created_at))} (${ago(i.created_at)})
         ${i.responder ? ' &middot; responder: ' + esc(i.responder.full_name) : ''}</p>
       <p style="font-size:1.15em;white-space:pre-wrap">${esc(i.description) || '<span class="muted">No description</span>'}</p>
-      ${i.location_text ? `<p>📍 ${esc(i.location_text)}</p>` : ''}
-      ${i.resolution_note ? `<p>✅ Resolution: ${esc(i.resolution_note)}</p>` : ''}
+      ${i.location_text ? `<p>${DOS.icon('map-pin')} ${esc(i.location_text)}</p>` : ''}
+      ${i.resolution_note ? `<p>${DOS.icon('check-circle')} Resolution: ${esc(i.resolution_note)}</p>` : ''}
       <div class="actions">${buttons}</div>
       <div class="grid2">
         <div>${hasPos ? `<div id="map"></div>
@@ -322,7 +324,7 @@
     $('incoming').hidden = state !== 'ringing';
     if (state === 'ringing') {
       DOS.ringtone.start();
-      $('incomingTitle').textContent = '📞 ' + (info.label || 'Outpost') + ' is calling';
+      $('incomingTitle').innerHTML = DOS.icon('phone') + ' ' + esc(info.label || 'Outpost') + ' is calling';
       $('incomingSub').textContent = 'Emergency call from an outpost';
     } else DOS.ringtone.stop();
     if (showCall) {
@@ -344,8 +346,8 @@
   $('acceptBtn').onclick = () => calls.accept();
   $('declineBtn').onclick = () => calls.reject();
   $('hangBtn').onclick = () => calls.hangup();
-  $('muteBtn').onclick = () => { $('muteBtn').textContent = calls.toggleMute() ? '🔇 Unmute' : '🎤 Mute'; };
-  $('camBtn').onclick = () => { $('camBtn').textContent = calls.toggleCamera() ? '📷 Camera on' : '📷 Camera off'; };
+  $('muteBtn').onclick = () => { const muted = calls.toggleMute(); DOS.setButton($('muteBtn'), muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute'); };
+  $('camBtn').onclick = () => { const toggled = calls.toggleCamera(); DOS.setButton($('camBtn'), 'camera', toggled ? 'Camera on' : 'Camera off'); };
 
   /* ---------- clock ---------- */
   setInterval(() => { $('clock').textContent = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'medium' }); }, 1000);
