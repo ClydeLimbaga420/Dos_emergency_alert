@@ -8,6 +8,8 @@ certs/*
 !certs/.gitkeep
 backups/*
 !backups/.gitkeep
+db_backups/*
+!db_backups/.gitkeep
 wg-out/
 network/wg-out/
 android/.gradle/

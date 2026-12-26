@@ -167,9 +167,12 @@ if needed, add notes, then **Resolve**.
 ## 9. Keep it running
 
 - **Start automatically:** right-click `server\install_autostart.bat`, Run as administrator.
-- **Back up daily:** run `server\backup.bat` (schedule it in Windows Task Scheduler). Copy the backups to a USB drive or another PC.
-- **Restore:** stop the server, copy a backup file from `server\backups` over `server\data\dos_emergency.db`, delete any
-  `dos_emergency.db-wal` and `-shm` files next to it, and start the server.
+- **Back up daily at 5:00 PM:** already scheduled as `DOS Emergency Daily DB Backup`. Each run writes a new dated
+  `dos_emergency_YYYYMMDD_HHMMSS.db` into `server\db_backups\` (keeps the last 90). To recreate or change the task,
+  right-click `server\schedule_backup.bat` and Run as administrator. To make a backup right now, run `server\backup_daily.bat`.
+  Copy the files in `server\db_backups\` to a USB drive or another PC.
+- **Restore:** stop the server, copy a backup file from `server\db_backups` (or `server\backups`) over
+  `server\data\dos_emergency.db`, delete any `dos_emergency.db-wal` and `-shm` files next to it, and start the server.
 - **Changed `.env`:** restart the server. Changes to browser files (sound, pages) only need a hard refresh with **Ctrl+F5**.
 
 ---
