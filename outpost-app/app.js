@@ -53,6 +53,7 @@
     calls = new DOS.CallManager(api, socket, {
       localVideo: $('localVideo'), remoteVideo: $('remoteVideo'),
       onState: onCallState, onIncoming: () => {}, onEnded: (m) => { if (m) toast(m); },
+      onWarning: (m) => toast(m),
     });
     socket.connect();
     heartbeat(); loadRecent(); flushQueue(); renderQueue();
@@ -99,7 +100,7 @@
   function beginCountdown(category) {
     if (cdTimer) return;
     let n = 3;
-    $('cdTitle').innerHTML = DOS.icon(CATEGORIES[category].icon) + ' ' + esc(CATEGORIES[category].label.toUpperCase());
+    $('cdTitle').innerHTML = DOS.icon(CATEGORIES[category].icon, '', true) + ' ' + esc(CATEGORIES[category].label.toUpperCase());
     $('cdNum').textContent = n; $('countdown').hidden = false; buzz(100);
     cdTimer = setInterval(() => {
       n -= 1; buzz(60);
@@ -131,7 +132,7 @@
   function renderQueue() {
     const n = loadQueue().length;
     $('queueBanner').hidden = !n;
-    if (n) $('queueBanner').innerHTML = `${DOS.icon('alert-triangle')} <span>${n} alert(s) waiting for a connection. Retrying automatically. Call the barangay hall by phone if urgent.</span>`;
+    if (n) $('queueBanner').innerHTML = `${DOS.icon('alert-triangle', '', true)} <span>${n} alert(s) waiting for a connection. Retrying automatically. Call the barangay hall by phone if urgent.</span>`;
   }
   let flushing = false;
   async function flushQueue() {
@@ -154,7 +155,7 @@
       const r = await api.request('/api/incidents?limit=5');
       $('recent').innerHTML = r.items.map((i) => {
         const c = CATEGORIES[i.category] || CATEGORIES.other;
-        return `<div class="card" data-id="${i.id}" style="border-left:5px solid ${c.color}"><b>${DOS.icon(c.icon)} ${esc(c.label)}</b>
+        return `<div class="card" data-id="${i.id}" style="border-left:5px solid ${c.color}"><b>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</b>
           <span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span><br><span class="muted">${esc(time(i.created_at))} &middot; ${esc(i.reference || '')}</span></div>`;
       }).join('') || '<p class="muted">No alerts yet.</p>';
       r.items.forEach((i) => { if (currentId === i.id) { current = i; renderIncident(); } });
@@ -172,12 +173,12 @@
   function renderIncident() {
     const i = current; if (!i) return;
     const c = CATEGORIES[i.category] || CATEGORIES.other;
-    $('incTitle').innerHTML = DOS.icon(c.icon) + ' ' + esc(c.label);
+    $('incTitle').innerHTML = DOS.icon(c.icon, '', true) + ' ' + esc(c.label);
     $('incRef').textContent = i.reference || '';
     const statusHtml = {
-      pending: `${DOS.icon('hourglass')} Alert sent. Waiting for the command center to respond...`,
-      responding: `${DOS.icon('shield')} Help is being sent` + (i.responder ? ' (' + esc(i.responder.full_name) + ')' : '') + '.',
-      resolved: `${DOS.icon('check-circle')} Resolved` + (i.resolution_note ? ': ' + esc(i.resolution_note) : '.'),
+      pending: `${DOS.icon('hourglass', '', true)} Alert sent. Waiting for the command center to respond...`,
+      responding: `${DOS.icon('shield', '', true)} Help is being sent` + (i.responder ? ' (' + esc(i.responder.full_name) + ')' : '') + '.',
+      resolved: `${DOS.icon('check-circle', '', true)} Resolved` + (i.resolution_note ? ': ' + esc(i.resolution_note) : '.'),
     }[i.status];
     $('incStatus').innerHTML = `<span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span><br>${statusHtml}`;
     $('photoBtn').disabled = $('noteBtn').disabled = i.status === 'resolved';

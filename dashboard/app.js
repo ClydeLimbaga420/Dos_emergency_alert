@@ -68,6 +68,7 @@
       calls = new DOS.CallManager(api, socket, {
         localVideo: $('localVideo'), remoteVideo: $('remoteVideo'),
         onState: onCallState, onIncoming: onIncoming, onEnded: (m) => { if (m) toast(m); },
+        onWarning: (m) => toast(m),
       });
     }
     socket.connect();
@@ -200,7 +201,7 @@
     $('posts').innerHTML = outposts.filter((o) => o.is_active).map((o) => `
       <div class="post ${String($('postSel').value) === String(o.id) ? 'sel' : ''}">
         <span class="dot ${o.online ? 'on' : ''}"></span>${esc(o.name)}
-        ${o.online && calls ? `<button data-call="${o.id}" title="Call ${esc(o.name)}">${DOS.icon('phone')}</button>` : ''}
+        ${o.online && calls ? `<button data-call="${o.id}" title="Call ${esc(o.name)}">${DOS.icon('phone', '', true)}</button>` : ''}
       </div>`).join('') || '<span class="muted">No outposts yet. Add them under Admin.</span>';
   }
   $('posts').addEventListener('click', (e) => {
@@ -216,7 +217,7 @@
     $('incidentList').innerHTML = items.map((i) => {
       const c = cat(i.category);
       return `<div class="card ${i.status} ${i.id === selectedId ? 'sel' : ''}" data-id="${i.id}" style="--c:${c.color}">
-        <div class="t"><span>${DOS.icon(c.icon)} ${esc(c.label)}</span><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
+        <div class="t"><span>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</span><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
         <div class="s">${esc(outpostLabel(i))} &middot; ${esc(time(i.created_at))} (${ago(i.created_at)})</div>
         <div class="s">${esc((i.description || '').slice(0, 90))}</div></div>`;
     }).join('') || '<div class="more">No incidents match.</div>';
@@ -248,14 +249,14 @@
     }
 
     $('detail').innerHTML = `
-      <div class="d-head"><h2>${DOS.icon(c.icon)} ${esc(c.label)}</h2><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span>
+      <div class="d-head"><h2>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</h2><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span>
         <span class="muted">${esc(i.reference || '')}</span></div>
       <p class="muted">${esc(outpostLabel(i))} &middot; reported by ${esc(i.reported_by ? i.reported_by.full_name : 'unknown')}
         &middot; ${esc(time(i.created_at))} (${ago(i.created_at)})
         ${i.responder ? ' &middot; responder: ' + esc(i.responder.full_name) : ''}</p>
       <p style="font-size:1.15em;white-space:pre-wrap">${esc(i.description) || '<span class="muted">No description</span>'}</p>
-      ${i.location_text ? `<p>${DOS.icon('map-pin')} ${esc(i.location_text)}</p>` : ''}
-      ${i.resolution_note ? `<p>${DOS.icon('check-circle')} Resolution: ${esc(i.resolution_note)}</p>` : ''}
+      ${i.location_text ? `<p>${DOS.icon('map-pin', '', true)} ${esc(i.location_text)}</p>` : ''}
+      ${i.resolution_note ? `<p>${DOS.icon('check-circle', '', true)} Resolution: ${esc(i.resolution_note)}</p>` : ''}
       <div class="actions">${buttons}</div>
       <div class="grid2">
         <div>${hasPos ? `<div id="map"></div>
@@ -307,7 +308,7 @@
     } else if (e.target.id === 'noteBtn') {
       const text = $('noteText').value.trim(); if (!text) return;
       try { await api.request(`/api/incidents/${i.id}/notes`, { method: 'POST', json: { note: text } }); renderDetail(); } catch (err) { fail(err); }
-    } else if (e.target.id === 'callBtn') {
+    } else if (e.target.closest('#callBtn')) {
       calls.start({ outpost_id: i.outpost.id }, { label: i.outpost.name, incident_id: i.id });
     }
   });
