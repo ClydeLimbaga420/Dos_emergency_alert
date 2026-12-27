@@ -1,0 +1,5 @@
+DOS EMERGENCY - ready-to-use addresses
+
+https://localhost:8000/dashboard/
+
+Dashboard: /dashboard/   TV board: /dashboard/tv.html   Outpost app: /outpost/
