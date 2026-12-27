@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     turn_password: str = ""
     ssl_certfile: str = ""
     ssl_keyfile: str = ""
+    # Command-center (barangay hall) coordinates: map picker starts here and stays near it
+    map_center_lat: float = 9.654527
+    map_center_lng: float = 123.324693
+    map_radius_km: float = 3.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

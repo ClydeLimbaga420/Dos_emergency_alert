@@ -119,7 +119,9 @@ Check mobile signal strength at the outpost first.
 
 Paid items: hardware, ISP/mobile data, a VPS if you choose that hub (a few dollars a month), optionally a domain name.
 Everything in the software (FastAPI, SQLite, WireGuard, Tailscale personal tier, Leaflet/OpenStreetMap) is free.
-Map tiles need internet: without it the dashboard still shows coordinates and a plain position.
+Map tiles are fetched through this server's `/tiles` proxy and cached on disk (30 days) with an identifying
+User-Agent/Referer, following OpenStreetMap's tile usage policy. Tiles downloaded while online keep working
+offline; if no cached tile exists, the dashboard still shows the grid view and exact coordinates.
 
 ## Optional TURN server
 Only if some devices are **not** on the VPN and sit behind strict mobile networks. On the VPS: `sudo apt install coturn`,

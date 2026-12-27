@@ -8,6 +8,8 @@
 
   let socket = null, calls = null, currentId = null, current = null;
   let lastPos = null, watchId = null, cdTimer = null, wakeLock = null, callTimer = null, callStart = 0;
+  let mapCfg = { lat: 9.654527, lng: 123.324693, radius_km: 3, zoom: 16, areas: [] };
+  let pickMap = null, pickMarker = null, pickBounds = null, picked = null, pickedName = '';
 
   /* ---------- helpers ---------- */
   function toast(text, bad) {
@@ -43,6 +45,7 @@
     show('home');
     $('postName').textContent = 'Outpost';
     buildButtons();
+    loadMapConfig();
     startGps();
     keepAwake();
     if (!window.isSecureContext) {
@@ -74,6 +77,120 @@
     }, (err) => { $('gpsText').textContent = 'GPS: ' + (err.code === 1 ? 'permission denied' : 'no signal'); },
     { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
   }
+
+  /* ---------- map picker + named area dropdown (near the command center) ---------- */
+  async function loadMapConfig() {
+    try { mapCfg = Object.assign(mapCfg, await api.request('/api/map-config')); } catch (e) { /* use defaults */ }
+    initPickMap();
+    buildAreaSelect();
+  }
+
+  function clampToArea(lat, lng) {
+    const b = pickBounds;
+    if (!b) return { lat, lng };
+    return { lat: Math.max(b.getSouth(), Math.min(b.getNorth(), lat)), lng: Math.max(b.getWest(), Math.min(b.getEast(), lng)) };
+  }
+
+  function buildAreaSelect() {
+    const sel = $('areaSelect'); if (!sel) return;
+    const areas = mapCfg.areas && mapCfg.areas.length ? mapCfg.areas : [{ name: 'Barangay Hall (Command Center)', lat: mapCfg.lat, lng: mapCfg.lng }];
+    sel.innerHTML = areas.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join('') +
+      '<option value="custom">Custom (tap the map)</option>';
+    sel.value = '0';
+    applyArea(0);
+  }
+
+  function applyArea(idx) {
+    const areas = mapCfg.areas || [];
+    const a = areas[idx] || areas[0];
+    if (!a) return;
+    pickedName = a.name;
+    setPicked(a.lat, a.lng, a.name);
+    if (pickMap) pickMap.setView([a.lat, a.lng], a.name.toLowerCase().includes('barangay hall') ? (mapCfg.zoom || 16) : 17);
+  }
+
+  function setPicked(lat, lng, label) {
+    const p = clampToArea(lat, lng);
+    picked = p;
+    pickedName = label || pickedName || 'Custom location';
+    if (pickMarker) {
+      pickMarker.setLatLng([p.lat, p.lng]);
+      pickMarker.bindPopup(esc(pickedName)).openPopup();
+    }
+    $('coordText').textContent = pickedName + ' · ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5);
+  }
+
+  function initPickMap() {
+    if (!window.L || !$('pickMap') || pickMap) return;
+    const dLat = (mapCfg.radius_km || 3) / 111;
+    const dLng = (mapCfg.radius_km || 3) / (111 * Math.max(.2, Math.cos(mapCfg.lat * Math.PI / 180)));
+    pickBounds = L.latLngBounds([mapCfg.lat - dLat, mapCfg.lng - dLng], [mapCfg.lat + dLat, mapCfg.lng + dLng]);
+    pickMap = L.map('pickMap', { maxBounds: pickBounds, maxBoundsViscosity: 1, minZoom: 13, maxZoom: 19 })
+      .setView([mapCfg.lat, mapCfg.lng], mapCfg.zoom || 16);
+
+    const OfflineGrid = L.GridLayer.extend({
+      createTile() {
+        const tile = document.createElement('canvas');
+        const size = this.getTileSize();
+        tile.width = size.x; tile.height = size.y;
+        const ctx = tile.getContext('2d');
+        ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, size.x, size.y);
+        ctx.strokeStyle = 'rgba(148,163,184,.18)'; ctx.lineWidth = 1;
+        ctx.strokeRect(.5, .5, size.x - 1, size.y - 1);
+        for (let p = 32; p < size.x; p += 32) {
+          ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size.x, p); ctx.stroke();
+        }
+        return tile;
+      },
+    });
+    new OfflineGrid({ tileSize: 256 }).addTo(pickMap);
+    let loaded = false, errors = 0;
+    const badge = L.control({ position: 'topleft' });
+    badge.onAdd = () => {
+      const el = L.DomUtil.create('div', 'map-status');
+      el.textContent = 'Grid view - map tiles unavailable (coordinates below)';
+      el.hidden = true; badge.el = el; return el;
+    };
+    badge.addTo(pickMap);
+    const tiles = L.tileLayer((api.base || '') + '/tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(pickMap);
+    tiles.on('tileload', () => { loaded = true; errors = 0; if (badge.el) badge.el.hidden = true; });
+    tiles.on('tileerror', () => { if (!loaded && ++errors >= 2 && badge.el) badge.el.hidden = false; });
+
+    L.circleMarker([mapCfg.lat, mapCfg.lng], { radius: 8, color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 1 })
+      .addTo(pickMap).bindTooltip('Command center (barangay hall)');
+    pickMarker = L.marker([mapCfg.lat, mapCfg.lng], { draggable: true }).addTo(pickMap);
+    pickMarker.on('dragend', () => {
+      setPicked(pickMarker.getLatLng().lat, pickMarker.getLatLng().lng, 'Custom location');
+      const sel = $('areaSelect'); if (sel) sel.value = 'custom';
+    });
+    pickMap.on('click', (e) => {
+      setPicked(e.latlng.lat, e.latlng.lng, 'Custom location');
+      const sel = $('areaSelect'); if (sel) sel.value = 'custom';
+    });
+    setPicked(mapCfg.lat, mapCfg.lng, 'Barangay Hall (Command Center)');
+    setTimeout(() => pickMap && pickMap.invalidateSize(), 50);
+  }
+
+  $('areaSelect').addEventListener('change', () => {
+    const v = $('areaSelect').value;
+    if (v !== 'custom') applyArea(Number(v));
+  });
+
+  $('useGpsBtn').onclick = () => {
+    if (!lastPos || (pickBounds && !pickBounds.contains([lastPos.lat, lastPos.lng]))) {
+      toast('Your GPS is outside the barangay area. Choose an area from the list or tap the map.', true);
+      if (pickMap) pickMap.setView([mapCfg.lat, mapCfg.lng], mapCfg.zoom || 16);
+      return;
+    }
+    setPicked(lastPos.lat, lastPos.lng, 'My GPS location');
+    const sel = $('areaSelect'); if (sel) sel.value = 'custom';
+    if (pickMap) pickMap.setView([lastPos.lat, lastPos.lng], 17);
+  };
+  $('centerBtn').onclick = () => {
+    const sel = $('areaSelect'); if (sel) sel.value = '0';
+    applyArea(0);
+  };
 
   async function keepAwake() {
     try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
@@ -112,10 +229,14 @@
 
   async function sendAlert(category) {
     const fresh = lastPos && Date.now() - lastPos.at < 10 * 60 * 1000;
+    const gps = fresh && pickBounds && pickBounds.contains([lastPos.lat, lastPos.lng]) ? lastPos : null;
+    const pos = picked || gps || mapCfg;
+    const landmark = $('landmark').value.trim();
+    const location_text = [pickedName, landmark].filter(Boolean).join(' - ') || null;
     const payload = {
       category, description: '',
-      latitude: fresh ? lastPos.lat : null, longitude: fresh ? lastPos.lng : null,
-      location_text: $('landmark').value.trim() || null,
+      latitude: pos.lat, longitude: pos.lng,
+      location_text,
     };
     try {
       const inc = await api.request('/api/incidents', { method: 'POST', json: payload });
@@ -155,8 +276,10 @@
       const r = await api.request('/api/incidents?limit=5');
       $('recent').innerHTML = r.items.map((i) => {
         const c = CATEGORIES[i.category] || CATEGORIES.other;
-        return `<div class="card" data-id="${i.id}" style="border-left:5px solid ${c.color}"><b>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</b>
-          <span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span><br><span class="muted">${esc(time(i.created_at))} &middot; ${esc(i.reference || '')}</span></div>`;
+        return `<div class="card alert" data-id="${i.id}" style="--c:${c.color}">
+          <div class="rowtop"><b>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</b>
+          <span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
+          <div class="muted" style="margin-top:.3em">${esc(time(i.created_at))} &middot; ${esc(i.reference || '')}</div></div>`;
       }).join('') || '<p class="muted">No alerts yet.</p>';
       r.items.forEach((i) => { if (currentId === i.id) { current = i; renderIncident(); } });
     } catch (e) { /* offline */ }

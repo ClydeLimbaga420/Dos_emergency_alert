@@ -5,49 +5,70 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DOS EMERGENCY - Command Center</title>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="login" class="login" hidden>
-  <form id="loginForm">
-    <h1>DOS EMERGENCY</h1><p>Command Center &middot; Poblacion Dos, Malabuyoc</p>
-    <input id="username" placeholder="Username" autocomplete="username" autocapitalize="none" required>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <form id="loginForm" class="login-card">
+    <div class="login-brand"><span data-icon="siren" data-accent></span></div>
+    <h1>DOS EMERGENCY</h1>
+    <p>Command Center &middot; Poblacion Dos, Malabuyoc</p>
+    <label class="field"><span>Username</span><input id="username" placeholder="Username" autocomplete="username" autocapitalize="none" required></label>
+    <label class="field"><span>Password</span><input id="password" type="password" placeholder="Password" autocomplete="current-password" required></label>
     <div class="err" id="loginErr"></div>
-    <button class="primary" type="submit">Sign in</button>
+    <button class="primary wide" type="submit">Sign in</button>
   </form>
 </div>
 
 <div id="app" hidden>
-  <header>
-    <h1><span data-icon="siren" data-accent></span> DOS EMERGENCY &middot; Command Center</h1>
-    <span><span class="dot" id="wsDot"></span><span id="wsText">connecting</span></span>
-    <span>Pending <span class="badge zero" id="pendingBadge">0</span></span>
-    <span id="clock"></span>
-    <button id="soundBtn" title="Alarm sound"><span data-icon="bell" data-accent></span> <span id="soundLabel">Alarm on</span></button>
-    <button id="adminBtn" hidden>Admin</button>
-    <a href="tv.html" target="_blank"><button>TV board</button></a>
-    <span id="who" class="muted"></span>
-    <button id="logoutBtn">Sign out</button>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" data-icon="siren" data-accent></span>
+      <div><h1>DOS EMERGENCY</h1><div class="brand-sub">Command Center &middot; Poblacion Dos</div></div>
+    </div>
+    <div class="top-stats">
+      <span class="live-pill"><span class="dot" id="wsDot"></span><span id="wsText">connecting</span></span>
+      <span class="pending-pill">Pending <span class="badge zero" id="pendingBadge">0</span></span>
+      <span class="clock" id="clock"></span>
+    </div>
+    <div class="top-actions">
+      <button id="soundBtn" title="Alarm sound"><span data-icon="bell" data-accent></span> <span id="soundLabel">Alarm on</span></button>
+      <button id="adminBtn" hidden>Admin</button>
+      <a href="tv.html" target="_blank" class="btn-link"><button>TV board</button></a>
+      <span id="who" class="muted who"></span>
+      <button id="logoutBtn" class="ghost">Sign out</button>
+    </div>
   </header>
-  <div class="postbar" id="posts"></div>
+
+  <div class="postbar">
+    <span class="postbar-label">Outposts</span>
+    <div class="postlist" id="posts"></div>
+  </div>
+
   <main>
     <aside class="list">
       <div class="filters">
+        <div class="filters-head">
+          <h2>Incidents</h2>
+          <button id="clearFilters" class="ghost small" title="Clear filters">Clear filters</button>
+        </div>
         <div class="tabs" id="tabs">
           <button data-s="active" class="on">Active</button><button data-s="pending">Pending</button>
           <button data-s="responding">Responding</button><button data-s="resolved">Resolved</button><button data-s="all">All</button>
         </div>
-        <input id="q" type="search" placeholder="Search description, reference, outpost, place">
+        <input id="q" type="search" placeholder="Search description, reference, outpost, place" aria-label="Search incidents">
         <div class="row2">
-          <select id="cat"><option value="">All categories</option></select>
-          <select id="postSel"><option value="">All outposts</option></select>
+          <label class="field"><span>Category</span><select id="cat"><option value="">All categories</option></select></label>
+          <label class="field"><span>Outpost</span><select id="postSel"><option value="">All outposts</option></select></label>
         </div>
-        <div class="row2"><input id="dfrom" type="date" title="From"><input id="dto" type="date" title="To"></div>
+        <div class="row2">
+          <label class="field"><span>From</span><input id="dfrom" type="date"></label>
+          <label class="field"><span>To</span><input id="dto" type="date"></label>
+        </div>
       </div>
       <div id="incidentList"></div>
     </aside>
-    <section class="detail" id="detail"><div class="empty">Select an incident from the list.</div></section>
+    <section class="detail" id="detail"><div class="empty">Select an incident from the list to see its details and actions.</div></section>
   </main>
 </div>
 
@@ -56,23 +77,24 @@
     <h2 id="callTitle">Call</h2>
     <div class="videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video></div>
     <div id="callStatus" class="muted">Connecting...</div>
-    <div class="actions">
+    <div class="actions call-actions">
       <button id="muteBtn"><span data-icon="mic"></span> Mute</button><button id="camBtn"><span data-icon="camera"></span> Camera off</button><button id="hangBtn" class="danger">Hang up</button>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="incoming" hidden>
-  <div class="modal" style="text-align:center">
+  <div class="modal center">
+    <div class="modal-icon" data-icon="phone" data-accent></div>
     <h2 id="incomingTitle">Incoming call</h2><p id="incomingSub" class="muted"></p>
-    <div class="actions" style="justify-content:center"><button id="acceptBtn" class="ok">Accept</button><button id="declineBtn" class="danger">Decline</button></div>
+    <div class="actions center"><button id="acceptBtn" class="ok">Accept</button><button id="declineBtn" class="danger">Decline</button></div>
   </div>
 </div>
 
 <div class="overlay" id="adminModal" hidden>
   <div class="modal">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Administration</h2><button id="adminClose">Close</button></div>
-    <div class="tabs" style="margin:.6em 0" id="adminTabs">
+    <div class="modal-head"><h2>Administration</h2><button id="adminClose" class="ghost">Close</button></div>
+    <div class="tabs admin-tabs" id="adminTabs">
       <button data-t="outposts" class="on">Outposts</button><button data-t="users">Users</button><button data-t="audit">Audit log</button>
     </div>
     <div id="adminBody"></div>
@@ -84,6 +106,6 @@
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="../shared/dos.js?v=6"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

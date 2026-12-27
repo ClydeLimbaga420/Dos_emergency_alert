@@ -1,16 +1,18 @@
 import hashlib
+import json
 import logging
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.bootstrap import init_db
 from app.config import DEFAULT_KEYS, settings
 from app.routers import audit, auth, health, incidents, outposts, users, webrtc
+from app.tiles import router as tiles_router
 from app.ws import routes as ws_routes
 
 log = logging.getLogger("dos")
@@ -35,7 +37,8 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    # Sending our origin as Referer lets map tile servers identify this app.
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     # Camera/microphone/location only for this site
     response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)")
     if request.url.path.startswith("/api/"):
@@ -53,6 +56,7 @@ app.include_router(outposts.router)
 app.include_router(incidents.router)
 app.include_router(audit.router)
 app.include_router(webrtc.router)
+app.include_router(tiles_router)
 app.include_router(ws_routes.router)
 
 
@@ -75,19 +79,47 @@ def download_page():
     <p>After downloading, open the file and allow "Install unknown apps" if Android asks.</p></body></html>"""
 
 
-@app.get("/", response_class=HTMLResponse)
+def _load_areas() -> list[dict]:
+    """Editable list of named areas near the command center (server/areas.json)."""
+    path = ROOT / "server" / "areas.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        data = []
+    areas = []
+    if isinstance(data, list):
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name", "")).strip()
+            try:
+                lat = float(item["lat"])
+                lng = float(item["lng"])
+            except Exception:
+                continue
+            if name:
+                areas.append({"name": name, "lat": lat, "lng": lng})
+    if not areas:
+        areas = [{"name": "Barangay Hall (Command Center)", "lat": settings.map_center_lat, "lng": settings.map_center_lng}]
+    return areas
+
+
+@app.get("/api/map-config", include_in_schema=False)
+def map_config():
+    """Command-center coordinates and named areas for the outpost map picker."""
+    return {
+        "lat": settings.map_center_lat,
+        "lng": settings.map_center_lng,
+        "radius_km": settings.map_radius_km,
+        "zoom": 16,
+        "areas": _load_areas(),
+    }
+
+
+@app.get("/", include_in_schema=False)
 def home():
-    return f"""
-    <html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>{escape(settings.app_name)}</title></head>
-    <body style="font-family:sans-serif;text-align:center;margin-top:10vh;line-height:2">
-      <h1>{escape(settings.app_name)}</h1>
-      <p>Barangay Poblacion Dos, Malabuyoc, Cebu</p>
-      <p style="color:green;font-size:1.5em">Server is running</p>
-      <p><a href="/dashboard/">Command center</a> &middot; <a href="/dashboard/tv.html">TV board</a> &middot;
-         <a href="/outpost/">Outpost app</a> &middot; <a href="/download">Android app</a></p>
-      <p><a href="/api/health">/api/health</a> &middot; <a href="/docs">API docs</a></p>
-    </body></html>
-    """
+    # Send users straight to the command center.
+    return RedirectResponse(url="/dashboard/", status_code=307)
 
 
 # Static front-ends (mounted last so they never shadow the API)

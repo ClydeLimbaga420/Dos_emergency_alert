@@ -15,6 +15,7 @@
   let inCall = false;
   let alarmStoppedOnCall = false; // a call stopped the alarm: do not resume it when the call ends
   let map = null;
+  let cmdCenter = null;
   let socket = null;
   let calls = null;
   let callTimer = null, callStart = 0;
@@ -72,6 +73,7 @@
       });
     }
     socket.connect();
+    api.request('/api/map-config').then((c) => { cmdCenter = c; }).catch(() => {});
     await Promise.all([loadOutposts(), loadIncidents(), loadPending()]).catch(fail);
   }
 
@@ -192,6 +194,11 @@
     [...$('tabs').children].forEach((x) => x.classList.toggle('on', x === b));
     loadIncidents().catch(fail);
   });
+  $('clearFilters').onclick = () => {
+    $('q').value = ''; $('dfrom').value = ''; $('dto').value = '';
+    $('cat').value = ''; $('postSel').value = '';
+    loadIncidents().catch(fail);
+  };
   let qTimer;
   ['q', 'dfrom', 'dto', 'cat', 'postSel'].forEach((id) =>
     $(id).addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => loadIncidents().catch(fail), 300); }));
@@ -199,15 +206,23 @@
   /* ---------- outposts bar ---------- */
   function renderPosts() {
     $('posts').innerHTML = outposts.filter((o) => o.is_active).map((o) => `
-      <div class="post ${String($('postSel').value) === String(o.id) ? 'sel' : ''}">
+      <div class="post ${String($('postSel').value) === String(o.id) ? 'sel' : ''}" data-post="${o.id}" title="Filter incidents from ${esc(o.name)}">
         <span class="dot ${o.online ? 'on' : ''}"></span>${esc(o.name)}
         ${o.online && calls ? `<button data-call="${o.id}" title="Call ${esc(o.name)}">${DOS.icon('phone', '', true)}</button>` : ''}
       </div>`).join('') || '<span class="muted">No outposts yet. Add them under Admin.</span>';
   }
   $('posts').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-call]'); if (!b || !calls) return;
-    const o = outposts.find((x) => String(x.id) === b.dataset.call);
-    calls.start({ outpost_id: o.id }, { label: o.name });
+    const b = e.target.closest('[data-call]');
+    if (b && calls) {
+      const o = outposts.find((x) => String(x.id) === b.dataset.call);
+      calls.start({ outpost_id: o.id }, { label: o.name });
+      return;
+    }
+    const p = e.target.closest('[data-post]');
+    if (p) {
+      $('postSel').value = $('postSel').value === p.dataset.post ? '' : p.dataset.post;
+      renderPosts(); loadIncidents().catch(fail);
+    }
   });
   setInterval(() => loadOutposts().catch(() => {}), 20000);
 
@@ -217,7 +232,7 @@
     $('incidentList').innerHTML = items.map((i) => {
       const c = cat(i.category);
       return `<div class="card ${i.status} ${i.id === selectedId ? 'sel' : ''}" data-id="${i.id}" style="--c:${c.color}">
-        <div class="t"><span>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</span><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
+        <div class="t"><span class="cat">${DOS.icon(c.icon, '', true)} ${esc(c.label)}</span><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span></div>
         <div class="s">${esc(outpostLabel(i))} &middot; ${esc(time(i.created_at))} (${ago(i.created_at)})</div>
         <div class="s">${esc((i.description || '').slice(0, 90))}</div></div>`;
     }).join('') || '<div class="more">No incidents match.</div>';
@@ -231,43 +246,55 @@
 
   /* ---------- incident detail ---------- */
   async function renderDetail() {
+    $('detail').scrollTop = 0; // never leave the new incident scrolled past its action bar
     const i = incidents.get(selectedId);
-    if (!i) { $('detail').innerHTML = '<div class="empty">Select an incident from the list.</div>'; return; }
+    if (!i) { $('detail').innerHTML = '<div class="empty">Select an incident from the list to see its details and actions.</div>'; return; }
     const user = api.user; const staff = user.role === 'admin' || user.role === 'dispatcher';
     const c = cat(i.category);
     const hasPos = i.latitude != null && i.longitude != null;
     const gmaps = hasPos ? `https://www.google.com/maps?q=${i.latitude},${i.longitude}` : '';
-    const canCall = calls && i.outpost && (outposts.find((o) => o.id === i.outpost.id) || {}).online;
+    const outpostOnline = i.outpost && (outposts.find((o) => o.id === i.outpost.id) || {}).online;
+    const canCall = calls && i.outpost;
 
     let buttons = '';
     if (staff) {
       if (i.status === 'pending') buttons += `<button class="warn" data-st="responding">${DOS.icon('play')} Start responding</button>`;
-      if (i.status === 'responding') buttons += `<button class="ok" data-st="resolved">${DOS.icon('check')} Resolve</button><button data-st="pending">${DOS.icon('undo')} Back to pending</button>`;
-      if (i.status === 'pending') buttons += `<button class="ok" data-st="resolved">${DOS.icon('check')} Resolve</button>`;
-      if (i.status === 'resolved' && user.role === 'admin') buttons += '<button data-st="responding">Reopen</button>';
-      if (canCall) buttons += `<button class="primary" id="callBtn">${DOS.icon('phone')} Call outpost</button>`;
+      if (i.status === 'pending' || i.status === 'responding')
+        buttons += `<button class="ok" data-st="resolved">${DOS.icon('check')} Resolve</button>`;
+      if (i.status === 'responding') buttons += `<button class="ghost" data-st="pending">${DOS.icon('undo')} Back to pending</button>`;
+      if (i.status === 'resolved' && user.role === 'admin')
+        buttons += `<button data-st="responding">${DOS.icon('undo')} Reopen</button>`;
+      if (canCall) buttons += `<button class="primary" id="callBtn" title="${outpostOnline ? 'Call this outpost' : 'Outpost is offline; call will connect once it is back online'}">${DOS.icon('phone')} Call outpost</button>`;
     }
 
     $('detail').innerHTML = `
-      <div class="d-head"><h2>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</h2><span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span>
-        <span class="muted">${esc(i.reference || '')}</span></div>
-      <p class="muted">${esc(outpostLabel(i))} &middot; reported by ${esc(i.reported_by ? i.reported_by.full_name : 'unknown')}
+      <div class="detail-actions" id="detailActions">
+        ${buttons || '<span class="muted">Read-only view &mdash; sign in as an admin or dispatcher to respond, resolve or call an outpost.</span>'}
+        ${staff ? `<div class="note-inline"><input id="noteText" placeholder="Optional note (saved as the resolution note)">
+          <button id="noteBtn" class="ghost">Add note</button></div>` : ''}
+      </div>
+      <div class="detail-head">
+        <h2>${DOS.icon(c.icon, '', true)} ${esc(c.label)}</h2>
+        <span class="chip ${i.status}">${STATUS_LABEL[i.status]}</span>
+        <span class="muted">${esc(i.reference || '')}</span>
+      </div>
+      <p class="detail-meta">${esc(outpostLabel(i))} &middot; reported by ${esc(i.reported_by ? i.reported_by.full_name : 'unknown')}
         &middot; ${esc(time(i.created_at))} (${ago(i.created_at)})
         ${i.responder ? ' &middot; responder: ' + esc(i.responder.full_name) : ''}</p>
-      <p style="font-size:1.15em;white-space:pre-wrap">${esc(i.description) || '<span class="muted">No description</span>'}</p>
-      ${i.location_text ? `<p>${DOS.icon('map-pin', '', true)} ${esc(i.location_text)}</p>` : ''}
-      ${i.resolution_note ? `<p>${DOS.icon('check-circle', '', true)} Resolution: ${esc(i.resolution_note)}</p>` : ''}
-      <div class="actions">${buttons}</div>
-      <div class="grid2">
-        <div>${hasPos ? `<div id="map"></div>
-          <p class="muted">${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} &middot;
-          <a href="${gmaps}" target="_blank" rel="noopener" style="color:#93c5fd">open in Google Maps</a><br>
-          Map tiles need internet. The coordinates always work.</p>` : '<p class="muted">No GPS location was sent.</p>'}</div>
-        <div><h3>Photos</h3><div class="photos" id="photos">${i.photos.length ? '' : '<span class="muted">No photos</span>'}</div></div>
+      <p class="detail-desc">${esc(i.description) || '<span class="muted">No description</span>'}</p>
+      ${i.location_text ? `<p class="detail-line">${DOS.icon('map-pin', '', true)} ${esc(i.location_text)}</p>` : ''}
+      ${i.resolution_note ? `<p class="detail-line">${DOS.icon('check-circle', '', true)} Resolution: ${esc(i.resolution_note)}</p>` : ''}
+      <div class="detail-section"><h3>Location &amp; photos</h3>
+        <div class="grid2">
+          <div class="map-wrap">${hasPos ? `<div id="map"></div>
+            <p class="map-foot"><b>${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)}</b> &middot;
+            <a href="${gmaps}" target="_blank" rel="noopener">Open in Google Maps</a><br>
+            Map tiles are cached on this server; if they are unavailable, the grid view and coordinates still work.</p>`
+            : '<p class="map-foot">No GPS location was sent with this incident.</p>'}</div>
+          <div class="photos-box"><h3>Photos</h3><div class="photos" id="photos">${i.photos.length ? '' : '<span class="muted">No photos</span>'}</div></div>
+        </div>
       </div>
-      ${staff || user.role === 'outpost' ? `<h3>Note</h3>
-        <div style="display:flex;gap:.5em"><input id="noteText" placeholder="Add a note (also used as the resolution note)"><button id="noteBtn">Add note</button></div>` : ''}
-      <h3>Activity log</h3><div id="logs"><span class="muted">Loading...</span></div>`;
+      <div class="detail-section card-box"><h3>Activity log</h3><div id="logs"><span class="muted">Loading...</span></div></div>`;
 
     if (hasPos) drawMap(i);
     i.photos.forEach(async (p) => {
@@ -286,11 +313,59 @@
     }).catch(() => {});
   }
 
+  /* Tiles come from this server's cached proxy (/tiles/...), so the browser
+     never hits third-party tile servers directly and OSM's tile usage policy
+     (identifying User-Agent/Referer + caching) is respected. A canvas grid
+     underlay keeps the exact location visible when tiles are unavailable. */
+  const TILE_URL = (api.base || '') + '/tiles/{z}/{x}/{y}.png';
+  const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+  const OfflineGrid = L.GridLayer.extend({
+    createTile() {
+      const tile = document.createElement('canvas');
+      const size = this.getTileSize();
+      tile.width = size.x; tile.height = size.y;
+      const ctx = tile.getContext('2d');
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, size.x, size.y);
+      ctx.strokeStyle = 'rgba(148,163,184,.18)'; ctx.lineWidth = 1;
+      ctx.strokeRect(.5, .5, size.x - 1, size.y - 1);
+      for (let p = 32; p < size.x; p += 32) {
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size.x, p); ctx.stroke();
+      }
+      return tile;
+    },
+  });
+
   function drawMap(i) {
     if (map) { map.remove(); map = null; }
+    if (!window.L || !$('map')) return;
     map = L.map('map').setView([i.latitude, i.longitude], 16);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
-    L.marker([i.latitude, i.longitude]).addTo(map);
+    new OfflineGrid({ tileSize: 256 }).addTo(map);
+
+    let loaded = false, errors = 0;
+    const badge = L.control({ position: 'topleft' });
+    badge.onAdd = () => {
+      const el = L.DomUtil.create('div', 'map-status');
+      el.textContent = 'Grid view - map tiles unavailable (coordinates below)';
+      el.hidden = true;
+      badge.el = el;
+      return el;
+    };
+    badge.addTo(map);
+
+    const tiles = L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+    tiles.on('tileload', () => { loaded = true; errors = 0; if (badge.el) badge.el.hidden = true; });
+    tiles.on('tileerror', () => {
+      if (loaded || ++errors < 2) return;
+      if (badge.el) badge.el.hidden = false;
+    });
+
+    L.marker([i.latitude, i.longitude]).addTo(map)
+      .bindPopup('Incident location<br>' + i.latitude.toFixed(5) + ', ' + i.longitude.toFixed(5));
+    if (cmdCenter && cmdCenter.lat != null && cmdCenter.lng != null) {
+      L.circleMarker([cmdCenter.lat, cmdCenter.lng], { radius: 7, color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 1 })
+        .addTo(map).bindTooltip('Command center (barangay hall)');
+    }
     outposts.filter((o) => o.latitude != null && i.outpost && o.id === i.outpost.id).forEach((o) =>
       L.circle([o.latitude, o.longitude], { radius: 25, color: '#3b82f6' }).addTo(map).bindTooltip(o.name));
     setTimeout(() => map && map.invalidateSize(), 50);
@@ -301,10 +376,15 @@
     const st = e.target.closest('[data-st]');
     if (st) {
       const note = ($('noteText') && $('noteText').value.trim()) || null;
+      const bar = $('detailActions');
+      if (bar) bar.querySelectorAll('[data-st]').forEach((b) => { b.disabled = true; });
       try {
         const updated = await api.request(`/api/incidents/${i.id}/status`, { method: 'PATCH', json: { status: st.dataset.st, note } });
         onMessage({ type: 'incident_updated', incident: updated });
-      } catch (err) { fail(err); }
+      } catch (err) {
+        fail(err);
+        if (bar) bar.querySelectorAll('[data-st]').forEach((b) => { b.disabled = false; });
+      }
     } else if (e.target.id === 'noteBtn') {
       const text = $('noteText').value.trim(); if (!text) return;
       try { await api.request(`/api/incidents/${i.id}/notes`, { method: 'POST', json: { note: text } }); renderDetail(); } catch (err) { fail(err); }

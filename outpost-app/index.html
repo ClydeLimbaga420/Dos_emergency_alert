@@ -7,53 +7,97 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <title>DOS EMERGENCY</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../dashboard/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
-<div class="screen" id="login" hidden>
-  <h1 style="text-align:center;margin-top:12vh"><span data-icon="siren" data-accent></span> DOS EMERGENCY</h1>
-  <p class="muted" style="text-align:center">Outpost sign-in</p>
-  <form id="loginForm" style="display:grid;gap:.7em">
-    <input id="username" placeholder="Username" autocapitalize="none" autocomplete="username" required>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-    <div class="err" id="loginErr"></div>
-    <button class="primary" type="submit">Sign in</button>
-  </form>
+<div class="screen login" id="login" hidden>
+  <div class="login-card">
+    <div class="brand-icon" data-icon="siren" data-accent></div>
+    <h1>DOS EMERGENCY</h1>
+    <p class="muted">Outpost sign-in</p>
+    <form id="loginForm" class="stack">
+      <label class="field"><span>Username</span><input id="username" placeholder="Username" autocapitalize="none" autocomplete="username" required></label>
+      <label class="field"><span>Password</span><input id="password" type="password" placeholder="Password" autocomplete="current-password" required></label>
+      <div class="err" id="loginErr"></div>
+      <button class="primary wide" type="submit">Sign in</button>
+    </form>
+  </div>
 </div>
 
 <div class="screen" id="home" hidden>
-  <div class="top"><div><h1 id="postName">Outpost</h1><span class="muted"><span class="dot" id="wsDot"></span><span id="wsText">connecting</span> &middot; <span id="gpsText">GPS: waiting</span></span></div>
-    <button id="logoutBtn">Sign out</button></div>
+  <div class="top">
+    <div class="top-info">
+      <h1 id="postName">Outpost</h1>
+      <div class="status-line"><span class="dot" id="wsDot"></span><span id="wsText">connecting</span> &middot; <span id="gpsText">GPS: waiting</span></div>
+    </div>
+    <button id="logoutBtn" class="ghost">Sign out</button>
+  </div>
   <div id="queueBanner" class="banner" hidden></div>
   <div id="warn" class="banner" hidden></div>
-  <p class="muted" style="margin:.2em 0">Tap the type of emergency. The alert is sent after 3 seconds (you can cancel).</p>
-  <div class="grid" id="sosGrid"></div>
-  <input id="landmark" placeholder="Landmark or place (optional)">
-  <h2 style="font-size:1.05em;margin-top:1.2em">Recent alerts from this outpost</h2>
-  <div id="recent"></div>
+
+  <section class="card section">
+    <h2 class="section-title">Tap the type of emergency</h2>
+    <p class="muted hint">The alert is sent after 3 seconds &mdash; you can cancel.</p>
+    <div class="grid" id="sosGrid"></div>
+    <label class="field"><span>Landmark or place (optional)</span><input id="landmark" placeholder="e.g. near the chapel, Sitio Dos"></label>
+    <div class="map-block">
+      <h2 class="section-title">Where is the emergency?</h2>
+      <p class="muted hint">Choose the area near the barangay hall. The map shows the selected location.</p>
+      <label class="field"><span>Area / location</span>
+        <select id="areaSelect"></select>
+      </label>
+      <div id="pickMap" class="pick-map"></div>
+      <div class="coord-row">
+        <span id="coordText" class="muted">Loading map...</span>
+        <div class="coord-buttons">
+          <button id="useGpsBtn" class="ghost small">Use my GPS</button>
+          <button id="centerBtn" class="ghost small">Barangay hall</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Recent alerts from this outpost</h2>
+    <div id="recent"></div>
+  </section>
 </div>
 
 <div class="screen" id="incident" hidden>
-  <div class="top"><button id="backBtn"><span data-icon="arrow-left"></span> Back</button><span class="muted" id="incRef"></span></div>
+  <div class="top">
+    <button id="backBtn" class="ghost"><span data-icon="arrow-left"></span> Back</button>
+    <span class="ref muted" id="incRef"></span>
+  </div>
   <h1 id="incTitle"></h1>
   <div class="status" id="incStatus"></div>
-  <div class="row"><button class="primary" id="callBtn"><span data-icon="phone"></span> Call command center</button></div>
-  <h3>Send more details</h3>
-  <textarea id="noteText" rows="3" placeholder="What is happening? How many people? Any danger?"></textarea>
-  <div class="row"><button id="noteBtn">Send details</button>
-    <button id="photoBtn"><span data-icon="camera"></span> Add photo</button></div>
-  <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
-  <div class="photos" id="photos"></div>
-  <h3>Updates</h3><div id="logs"></div>
+  <div class="row"><button class="primary wide" id="callBtn"><span data-icon="phone"></span> Call command center</button></div>
+
+  <section class="card section">
+    <h2 class="section-title">Send more details</h2>
+    <textarea id="noteText" rows="3" placeholder="What is happening? How many people? Any danger?"></textarea>
+    <div class="row"><button id="noteBtn">Send details</button>
+      <button id="photoBtn"><span data-icon="camera"></span> Add photo</button></div>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+    <div class="photos" id="photos"></div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Updates</h2><div id="logs"></div>
+  </section>
 </div>
 
 <div class="overlay" id="countdown" hidden>
-  <div><div id="cdTitle" style="font-size:1.6em;font-weight:700"></div><div class="count" id="cdNum">3</div>
-  <p class="muted">Sending alert...</p><button class="danger" id="cdCancel" style="font-size:1.4em;padding:.8em 2em">CANCEL</button></div>
+  <div class="countdown-box">
+    <div id="cdTitle" class="cd-title"></div>
+    <div class="count" id="cdNum">3</div>
+    <p class="muted">Sending alert...</p>
+    <button class="danger wide" id="cdCancel">CANCEL</button>
+  </div>
 </div>
 
 <div class="overlay" id="callOverlay" hidden>
-  <div style="width:100%;max-width:520px;display:grid;gap:.7em">
+  <div class="call-box">
     <h2 id="callTitle" style="margin:0">Call</h2>
     <div class="videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video></div>
     <div id="callStatus" class="muted">Connecting...</div>
@@ -62,12 +106,16 @@
 </div>
 
 <div class="overlay" id="incoming" hidden>
-  <div><h2 id="incomingTitle">Incoming call</h2><p class="muted">Command center is calling</p>
-  <div class="row"><button class="ok" id="acceptBtn" style="font-size:1.3em">Answer</button><button class="danger" id="declineBtn" style="font-size:1.3em">Decline</button></div></div>
+  <div class="incoming-box">
+    <div class="brand-icon" data-icon="phone" data-accent></div>
+    <h2 id="incomingTitle">Incoming call</h2><p class="muted">Command center is calling</p>
+    <div class="row"><button class="ok" id="acceptBtn">Answer</button><button class="danger" id="declineBtn">Decline</button></div>
+  </div>
 </div>
 
 <div id="toasts"></div>
+<script src="../dashboard/vendor/leaflet/leaflet.js"></script>
 <script src="../shared/dos.js?v=6"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

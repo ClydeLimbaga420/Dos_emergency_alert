@@ -4,56 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DOS EMERGENCY - TV Board</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=10">
 <style>
- html{font-size:1.6vw}
- body{overflow:hidden}
+ html{font-size:clamp(13px,1.35vw,26px)}
+ body{overflow:hidden;background:var(--bg)}
  #board{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
- #top{display:flex;gap:1.2em;align-items:center;padding:.5em 1em;background:var(--panel)}
- #top h1{margin:0;font-size:1.3em;flex:1}
- .stat{font-size:1.1em}.stat b{font-size:1.5em}
- #clock{font-size:1.6em;font-variant-numeric:tabular-nums}
- #active{display:grid;grid-template-columns:repeat(auto-fit,minmax(24em,1fr));gap:.8em;padding:.8em;overflow:hidden;align-content:start}
- .big{background:var(--panel);border-left:.5em solid var(--c);border-radius:.6em;padding:.7em 1em}
- .big.pending{animation:flash 1s infinite}
- .big h2{margin:0;font-size:1.5em}.big .where{font-size:1.15em;margin:.2em 0}
- .big .desc{color:#cbd5e1}
- .clear{grid-column:1/-1;text-align:center;font-size:3em;color:var(--green);padding:2em 0}
- #bottom{display:grid;grid-template-columns:1fr 1fr;gap:1em;padding:.5em 1em;background:#162033;font-size:.8em}
- #bottom h3{margin:.1em 0}
- .pill{display:inline-block;margin:.15em .3em .15em 0;padding:.1em .7em;border-radius:999px;background:var(--panel)}
+ #top{display:flex;gap:1em;align-items:center;padding:.65em 1.2em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+ #top h1{margin:0;font-size:1.25em;flex:1;display:flex;align-items:center;gap:.4em}
+ .stats{display:flex;gap:.6em;align-items:center;flex-wrap:wrap}
+ .stat{background:var(--panel2);border:1px solid var(--line);border-radius:.6em;padding:.35em .8em;font-size:.85em;color:var(--muted)}
+ .stat b{font-size:1.5em;color:var(--text);margin-left:.3em;vertical-align:-.05em}
+ .stat.pending b{color:var(--red)}.stat.responding b{color:var(--amber)}.stat.online b{color:var(--green)}
+ #clock{font-size:1.45em;font-weight:700;font-variant-numeric:tabular-nums}
+ #active{display:grid;grid-template-columns:repeat(auto-fit,minmax(24em,1fr));gap:.9em;padding:1em;overflow:auto;align-content:start}
+ .big{background:var(--panel);border:1px solid var(--line);border-left:.5em solid var(--c);border-radius:.8em;padding:.9em 1.1em}
+ .big.pending{animation:flash 1.6s ease-in-out infinite}
+ .big h2{margin:0;font-size:1.35em;display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
+ .big .chip{font-size:.7em}
+ .big .where{font-size:1.05em;margin:.4em 0;color:var(--text)}
+ .big .desc{color:#cbd5e1;font-size:1.02em}
+ .clear{grid-column:1/-1;text-align:center;font-size:3em;color:var(--green);padding:1.5em 0;display:grid;gap:.3em;justify-items:center}
+ #bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:1em;padding:.7em 1.2em;background:#111b2d;border-top:1px solid var(--line);font-size:.85em;max-height:22vh;overflow:hidden}
+ #bottom>div{min-width:0;overflow:auto}
+ #bottom h3{margin:0 0 .4em;font-size:.9em;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+ .pill{display:inline-flex;align-items:center;gap:.3em;margin:.15em .35em .15em 0;padding:.2em .75em;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
  #soundGate{position:fixed;inset:0;background:#000d;display:grid;place-items:center;z-index:9}
- #soundGate button{font-size:2em;padding:.8em 1.5em}
- .login form{font-size:1.2em}
+ #soundGate button{font-size:1.4em;padding:.8em 1.5em}
+ .login form{font-size:1.1em}
 </style>
 </head>
 <body>
 <div id="login" class="login" hidden>
-  <form id="loginForm">
+  <form id="loginForm" class="login-card">
+    <div class="login-brand"><span data-icon="siren" data-accent></span></div>
     <h1>TV Board sign-in</h1><p>Use the display account (typed once on this TV).</p>
-    <input id="username" placeholder="Username" autocapitalize="none" required>
-    <input id="password" type="password" placeholder="Password" required>
+    <label class="field"><span>Username</span><input id="username" placeholder="Username" autocapitalize="none" required></label>
+    <label class="field"><span>Password</span><input id="password" type="password" placeholder="Password" required></label>
     <div class="err" id="loginErr"></div>
-    <button class="primary" type="submit">Sign in</button>
+    <button class="primary wide" type="submit">Sign in</button>
   </form>
 </div>
 
 <div id="board" hidden>
   <div id="top">
     <h1><span data-icon="siren" data-accent></span> DOS EMERGENCY &middot; Poblacion Dos</h1>
-    <span class="stat">Pending <b id="nPending">0</b></span>
-    <span class="stat">Responding <b id="nResponding">0</b></span>
-    <span class="stat">Outposts online <b id="nOnline">0</b></span>
-    <span><span class="dot" id="wsDot"></span></span>
+    <div class="stats">
+      <span class="stat pending">Pending <b id="nPending">0</b></span>
+      <span class="stat responding">Responding <b id="nResponding">0</b></span>
+      <span class="stat online">Outposts online <b id="nOnline">0</b></span>
+      <span class="stat"><span class="dot" id="wsDot"></span>Live</span>
+    </div>
     <span id="clock"></span>
   </div>
   <div id="active"></div>
-  <div id="bottom"><div><h3>Outposts</h3><div id="posts"></div></div><div><h3>Recently resolved</h3><div id="resolved"></div></div></div>
+  <div id="bottom">
+    <div><h3>Outposts</h3><div id="posts"></div></div>
+    <div><h3>Recently resolved</h3><div id="resolved"></div></div>
+  </div>
 </div>
 
 <div id="soundGate" hidden><button class="primary" id="soundBtn" autofocus>Press OK to start the board with sound</button></div>
 
 <script src="../shared/dos.js?v=6"></script>
-<script src="tv.js?v=5"></script>
+<script src="tv.js?v=6"></script>
 </body>
 </html>
